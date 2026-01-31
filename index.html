@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>European Marathons - Live TV Channel HD</title>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* --- General Setup --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0f0f0f;
+            color: #fff;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        
+        a { text-decoration: none; color: white; transition: 0.3s; }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 10px;
+            text-align: center;
+        }
+
+        /* --- Header --- */
+        header {
+            background: linear-gradient(to right, #800000, #ff0000);
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        header h1 { margin: 0; font-size: 24px; text-transform: uppercase; letter-spacing: 2px; }
+
+        /* --- TV Player Section --- */
+        .tv-wrapper {
+            position: relative;
+            width: 100%;
+            margin-top: 10px;
+            box-shadow: 0 0 40px rgba(255, 0, 0, 0.4);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 4px solid #222;
+            background: #000;
+        }
+
+        .aspect-ratio-box {
+            position: relative;
+            width: 100%;
+            padding-top: 56.25%; /* 16:9 HD Ratio */
+        }
+
+        .tv-screen {
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            transition: background-image 1s ease-in-out;
+            /* Image filters for clarity */
+            filter: contrast(1.1) saturate(1.1);
+        }
+
+        /* Overlays */
+        .overlay-top-left {
+            position: absolute;
+            top: 20px; left: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 10;
+        }
+
+        .live-btn {
+            background-color: #ff0000;
+            color: white;
+            padding: 5px 12px;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 4px;
+            text-transform: uppercase;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.9);
+            animation: blinkLive 1.5s infinite;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .live-dot {
+            width: 8px; height: 8px; background: white; border-radius: 50%;
+        }
+
+        @keyframes blinkLive {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.05); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .overlay-top-right {
+            position: absolute;
+            top: 20px; right: 20px;
+            background: rgba(0,0,0,0.7);
+            border: 1px solid rgba(255,255,255,0.6);
+            color: white;
+            padding: 4px 8px;
+            font-size: 13px;
+            font-weight: bold;
+            border-radius: 4px;
+            z-index: 10;
+            text-shadow: 0 1px 2px black;
+        }
+
+        .play-center {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 90px;
+            color: rgba(255, 0, 0, 0.85);
+            cursor: pointer;
+            z-index: 20;
+            filter: drop-shadow(0 0 15px rgba(0,0,0,0.8));
+            transition: transform 0.2s;
+        }
+        .play-center:hover { transform: translate(-50%, -50%) scale(1.1); color: #ff0000; }
+
+        /* Controls Bar */
+        .controls-bar {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            background: linear-gradient(to top, rgba(0,0,0,1), transparent);
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 30;
+        }
+
+        .ctrl-group { display: flex; align-items: center; gap: 15px; font-size: 16px; font-weight: bold; text-shadow: 0 1px 3px black; }
+        .progress-line { flex-grow: 1; height: 5px; background: rgba(255,255,255,0.3); margin: 0 20px; border-radius: 5px; position: relative; }
+        .progress-fill { width: 92%; height: 100%; background: #ff0000; border-radius: 5px; box-shadow: 0 0 10px red; }
+
+        /* --- Zooming Buttons --- */
+        .button-container {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .zoom-btn {
+            background: linear-gradient(45deg, #cc0000, #ff3333);
+            color: white;
+            border: 2px solid #ff6666;
+            padding: 18px 45px;
+            font-size: 22px;
+            font-weight: 900;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 25px rgba(255, 0, 0, 0.6);
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s;
+            animation: zoomPulse 1s infinite alternate;
+        }
+
+        @keyframes zoomPulse {
+            0% { transform: scale(1); box-shadow: 0 0 15px rgba(255, 0, 0, 0.5); }
+            100% { transform: scale(1.05); box-shadow: 0 0 35px rgba(255, 0, 0, 0.9); }
+        }
+
+        /* --- Info Section --- */
+        .info-text {
+            color: #ccc;
+            font-size: 15px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            padding: 0 15px;
+            font-weight: 500;
+        }
+
+        .platform-icons {
+            font-size: 32px;
+            color: #999;
+            margin: 20px 0;
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+        }
+        .platform-icons i:hover { color: #fff; transform: scale(1.1); transition: 0.3s; }
+
+        /* --- Secondary Buttons --- */
+        .create-acc-btn {
+            display: block;
+            background: #28a745;
+            width: 90%;
+            max-width: 450px;
+            margin: 15px auto;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: 800;
+            font-size: 18px;
+            text-transform: uppercase;
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+        }
+
+        .telegram-btn {
+            display: inline-block;
+            background: #0088cc;
+            padding: 15px 30px;
+            border-radius: 50px;
+            margin: 20px 0;
+            font-weight: bold;
+            font-size: 18px;
+            box-shadow: 0 0 15px rgba(0, 136, 204, 0.6);
+        }
+
+        /* --- Schedule List --- */
+        .schedule-box {
+            background: #151515;
+            margin: 40px auto;
+            border-radius: 12px;
+            border: 1px solid #333;
+            text-align: left;
+            overflow: hidden;
+        }
+        .schedule-header {
+            background: #222;
+            padding: 20px;
+            border-bottom: 3px solid red;
+            font-size: 20px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .event-row {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            border-bottom: 1px solid #2a2a2a;
+            transition: 0.2s;
+            cursor: pointer;
+        }
+        .event-row:hover { background: #2a2a2a; }
+        
+        .event-img {
+            width: 70px;
+            height: 50px;
+            border-radius: 6px;
+            object-fit: cover;
+            margin-right: 15px;
+            border: 1px solid #555;
+            /* High Quality Render */
+            image-rendering: -webkit-optimize-contrast;
+        }
+        
+        .event-date {
+            color: #ff3333;
+            font-weight: bold;
+            font-size: 14px;
+            min-width: 80px;
+        }
+        .event-details { flex-grow: 1; }
+        .event-name { font-weight: bold; font-size: 15px; display: block; color: white; }
+        .event-loc { font-size: 13px; color: #aaa; margin-top: 2px; }
+
+        /* --- Gift Cards Grid --- */
+        .gift-section { margin-top: 50px; padding: 10px; }
+        .gift-title { font-size: 26px; color: #ffcc00; margin-bottom: 25px; text-transform: uppercase; text-shadow: 0 0 10px #ffcc00; }
+        
+        .gift-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+        @media(min-width: 600px) { .gift-grid { grid-template-columns: repeat(3, 1fr); } }
+        @media(min-width: 900px) { .gift-grid { grid-template-columns: repeat(4, 1fr); } }
+
+        .gift-card {
+            background: #1e1e1e;
+            border: 1px solid #444;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+            transition: transform 0.3s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+        .gift-card:hover { transform: translateY(-7px); border-color: red; box-shadow: 0 5px 20px rgba(255,0,0,0.3); }
+        
+        .gift-img {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+            border-bottom: 1px solid #333;
+            /* Force Sharpness */
+            image-rendering: -webkit-optimize-contrast;
+        }
+        
+        .gift-name {
+            padding: 10px;
+            font-size: 13px;
+            font-weight: bold;
+            color: #fff;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .claim-btn {
+            width: 100%;
+            background: red;
+            color: white;
+            border: none;
+            padding: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 14px;
+            letter-spacing: 1px;
+        }
+        .claim-btn:hover { background: #b30000; }
+
+        /* --- Loading Spinner --- */
+        #loader {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 9999;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .spinner {
+            width: 60px; height: 60px;
+            border: 6px solid #333;
+            border-top: 6px solid red;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>European Marathons</h1>
+    </header>
+
+    <div class="container">
+        
+        <!-- TV PLAYER -->
+        <div class="tv-wrapper" onclick="goLink()">
+            <div class="aspect-ratio-box">
+                <!-- Screen Background -->
+                <div class="tv-screen" id="tv-screen"></div>
+                
+                <!-- Overlays -->
+                <div class="overlay-top-left">
+                    <div class="live-btn"><div class="live-dot"></div> LIVE</div>
+                </div>
+                
+                <div class="overlay-top-right">
+                    HD 4K
+                </div>
+
+                <div class="play-center">
+                    <i class="fa-brands fa-youtube"></i>
+                </div>
+
+                <!-- Controls -->
+                <div class="controls-bar">
+                    <div class="ctrl-group">
+                        <i class="fa-solid fa-play"></i>
+                        <span id="timer" style="font-family:monospace; font-size: 16px;">00:00:00</span>
+                    </div>
+                    <div class="progress-line">
+                        <div class="progress-fill"></div>
+                    </div>
+                    <div class="ctrl-group">
+                        <i class="fa-solid fa-volume-high"></i>
+                        <span style="border:1px solid #fff; padding:1px 4px; font-size:11px; border-radius:3px;">HD</span>
+                        <i class="fa-solid fa-expand"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ACTION BUTTONS (Zooming) -->
+        <div class="button-container">
+            <button class="zoom-btn" onclick="goLink()">
+                <i class="fa-solid fa-circle-play"></i> GO LIVE
+            </button>
+            <button class="zoom-btn" onclick="goLink()">
+                <i class="fa-solid fa-tv"></i> WATCH LIVE NOW
+            </button>
+        </div>
+
+        <!-- DESCRIPTION -->
+        <p class="info-text">
+            Live Stream on Today Stream Online, TV Coverage, Replays, Highlights from Anywhere at Anytime. Optimized for PC, Mac, iPad, iPhone, Android, PS4, Xbox One, and Smart TVs.
+        </p>
+
+        <!-- PLATFORM LOGOS -->
+        <div class="platform-icons">
+            <i class="fa-brands fa-android"></i>
+            <i class="fa-brands fa-apple"></i>
+            <i class="fa-brands fa-windows"></i>
+            <i class="fa-brands fa-playstation"></i>
+            <i class="fa-brands fa-xbox"></i>
+            <i class="fa-solid fa-tv"></i>
+        </div>
+
+        <!-- CREATE ACCOUNT -->
+        <a href="#" onclick="goLink(); return false;" class="create-acc-btn">
+            CREATE A FREE ACCOUNT
+        </a>
+
+        <!-- TELEGRAM -->
+        <div style="margin-top: 35px;">
+            <p style="font-size:18px; margin-bottom:10px;">👉👉👇👇<br>Join our Telegram channel to watch All Sports Live Streaming and get links.</p>
+            <a href="https://t.me/+14O_azoxb-U4MDVl" target="_blank" class="telegram-btn">
+                <i class="fa-brands fa-telegram"></i> Join Telegram Channel
+            </a>
+        </div>
+
+        <!-- EVENT SCHEDULE -->
+        <div class="schedule-box">
+            <div class="schedule-header">Upcoming Events Schedule</div>
+            <div id="event-list"></div>
+        </div>
+
+        <!-- GIFT CARDS -->
+        <div class="gift-section">
+            <h2 class="gift-title">Free Gift Cards & Generators</h2>
+            <div class="gift-grid" id="gift-grid"></div>
+        </div>
+    </div>
+
+    <!-- LOADING OVERLAY -->
+    <div id="loader">
+        <div class="spinner"></div>
+        <p style="margin-top: 20px; font-weight: bold; color: white; font-size: 18px;">Connecting to Live Stream...</p>
+    </div>
+
+    <!-- FOOTER -->
+    <footer style="margin-top: 60px; padding: 20px; font-size: 13px; color: #666;">
+        &copy; 2026 European Marathons TV. All rights reserved.
+        <br><br>
+        <!-- Histats.com  START  (aync)-->
+        <script type="text/javascript">var _Hasync= _Hasync|| [];
+        _Hasync.push(['Histats.start', '1,4879532,4,0,0,0,00010000']);
+        _Hasync.push(['Histats.fasi', '1']);
+        _Hasync.push(['Histats.track_hits', '']);
+        (function() {
+        var hs = document.createElement('script'); hs.type = 'text/javascript'; hs.async = true;
+        hs.src = ('//s10.histats.com/js15_as.js');
+        (document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(hs);
+        })();</script>
+        <noscript><a href="/" target="_blank"><img  src="//sstatic1.histats.com/0.gif?4879532&101" alt="website stat" border="0"></a></noscript>
+        <!-- Histats.com  END  -->
+    </footer>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- LINKS ---
+        const MAIN_DIRECT_LINK = "https://ryzvxm.com/af?o=f8e9c660ff508bd503ad6de50574e836:29b736a20ad7b61e3abbd52b0ef28a65&v=live_events&kw=287";
+        const GIFT_DIRECT_LINK = "https://hubverify.com/cl/?o=67f6a9fe19f25";
+        
+        // --- IMAGE GENERATOR (UPDATED FOR HD QUALITY) ---
+        // Changed parameters: w=1000 (width) for high res, rs=1 (resize crop)
+        function getHDImage(keyword, width = 800, height = 500) {
+            return `https://tse2.mm.bing.net/th?q=${encodeURIComponent(keyword)}&w=${width}&h=${height}&c=7&rs=1&p=0`;
+        }
+
+        // --- EVENTS DATA ---
+        const events = [
+            { d: "Jan 31", n: "Midwinter City Marathon", l: "New Apeldoorn, Netherlands" },
+            { d: "Feb 8", n: "Schoorl Run", l: "Schoorl, Netherlands" },
+            { d: "Feb 14", n: "Monaco Run", l: "Monte Carlo, Monaco" },
+            { d: "Feb 15", n: "Seville Marathon", l: "Seville, Spain" },
+            { d: "Feb 22", n: "Malta Marathon", l: "Mdina - Sliema, Malta" },
+            { d: "Mar 1", n: "Bologna Marathon", l: "Bologna, Italy" },
+            { d: "Mar 8", n: "Cyprus Marathon", l: "Pafos, Cyprus" },
+            { d: "Mar 15", n: "Barcelona Marathon", l: "Barcelona, Spain" },
+            { d: "Mar 22", n: "Rome Marathon", l: "Rome, Italy" },
+            { d: "Mar 22", n: "Limassol Marathon", l: "Limassol, Cyprus" },
+            { d: "Apr 12", n: "Enschede Marathon", l: "Enschede, Netherlands" },
+            { d: "Apr 12", n: "Lodz Marathon", l: "Lodz, Poland" },
+            { d: "Apr 12", n: "Milan City Marathon", l: "Milan, Italy" },
+            { d: "Apr 12", n: "Paris Marathon", l: "Paris, France" },
+            { d: "Apr 12", n: "Rotterdam Marathon", l: "Rotterdam, Netherlands" },
+            { d: "Apr 18", n: "Ibiza Marathon", l: "Ibiza, Spain" },
+            { d: "Apr 18", n: "Westport Marathon", l: "Westport, Ireland" },
+            { d: "Apr 19", n: "Connemara International Marathon", l: "Connemara, Ireland" },
+            { d: "Apr 19", n: "Vienna Marathon", l: "Vienna, Austria" },
+            { d: "Apr 26", n: "Hamburg Marathon", l: "Hamburg, Germany" },
+            { d: "Apr 26", n: "Madrid Marathon", l: "Madrid, Spain" },
+            { d: "Apr 26", n: "Roads to Rhodes Marathon", l: "Rhodes, Greece" }
+        ];
+
+        // --- GIFT CARDS DATA ---
+        const giftCards = [
+            "Free Xbox Gift Card Codes",
+            "Free Roblox Gift Card Codes",
+            "Free Amazon Gift Card Codes",
+            "Free PSN Gift Card Codes",
+            "Free Nintendo Gift Card Codes",
+            "Monopoly Go Free Dice",
+            "Dice Dreams Free Rolls",
+            "Brawl Stars Free Gems",
+            "Free Tiktok Followers",
+            "Free Instagram Followers",
+            "Stumble Guys Gems Generator",
+            "Coin Master Free Spin",
+            "Call of Duty CP Generator",
+            "Cash App Money Generator",
+            "Free V Bucks Generator"
+        ];
+
+        // --- REDIRECT FUNCTION ---
+        function goLink(url = MAIN_DIRECT_LINK) {
+            document.getElementById('loader').style.display = 'flex';
+            setTimeout(() => {
+                window.location.href = url;
+            }, 1000); // 1 Second delay
+        }
+
+        // --- MAIN LOGIC ---
+        window.onload = function() {
+            const eventContainer = document.getElementById('event-list');
+            const giftContainer = document.getElementById('gift-grid');
+            const tvScreen = document.getElementById('tv-screen');
+
+            let eventImages = [];
+            
+            // 1. POPULATE EVENTS
+            events.forEach((evt) => {
+                // Using "wallpaper" keyword to get clearer, bigger images
+                const imgSrc = getHDImage(evt.n + " marathon race wallpaper", 600, 400);
+                // Also pushing a High-Res version for TV
+                eventImages.push(getHDImage(evt.n + " marathon runner hd", 1280, 720)); 
+
+                const row = document.createElement('div');
+                row.className = 'event-row';
+                row.onclick = function() { goLink(MAIN_DIRECT_LINK); };
+                row.innerHTML = `
+                    <img src="${imgSrc}" class="event-img" alt="${evt.n}">
+                    <div class="event-date">${evt.d}</div>
+                    <div class="event-details">
+                        <span class="event-name">${evt.n}</span>
+                        <span class="event-loc"><i class="fa-solid fa-location-dot"></i> ${evt.l}</span>
+                    </div>
+                `;
+                eventContainer.appendChild(row);
+            });
+
+            // 2. POPULATE GIFT CARDS
+            giftCards.forEach((card) => {
+                const div = document.createElement('div');
+                div.className = 'gift-card';
+                // Using "logo" keyword to get clean graphics
+                const imgSrc = getHDImage(card + " logo high quality", 500, 300);
+                
+                div.innerHTML = `
+                    <img src="${imgSrc}" class="gift-img" alt="${card}">
+                    <div class="gift-name">${card}</div>
+                    <button class="claim-btn" onclick="goLink('${GIFT_DIRECT_LINK}')">CLAIM NOW</button>
+                `;
+                giftContainer.appendChild(div);
+            });
+
+            // 3. TV SLIDESHOW
+            let slideIndex = 0;
+            if(eventImages.length > 0) tvScreen.style.backgroundImage = `url('${eventImages[0]}')`;
+            
+            setInterval(() => {
+                slideIndex = (slideIndex + 1) % eventImages.length;
+                tvScreen.style.backgroundImage = `url('${eventImages[slideIndex]}')`;
+            }, 3000); // Change every 3 seconds
+
+            // 4. LIVE TIMER
+            let seconds = 0;
+            setInterval(() => {
+                seconds++;
+                const h = Math.floor(seconds / 3600).toString().padStart(2,'0');
+                const m = Math.floor((seconds % 3600) / 60).toString().padStart(2,'0');
+                const s = (seconds % 60).toString().padStart(2,'0');
+                document.getElementById('timer').innerText = `${h}:${m}:${s}`;
+            }, 1000);
+        };
+    </script>
+</body>
+</html>
